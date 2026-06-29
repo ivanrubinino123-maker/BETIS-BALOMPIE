@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriDiagnóstico IA PRO - SaaS Stable Engine</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0a0f1f;color:#e5e7eb}
+header{background:#0f172a;padding:14px;text-align:center;font-size:20px;font-weight:bold}
+
+.container{display:flex;flex-wrap:wrap}
+.panel{flex:1;min-width:360px;padding:14px}
+
+.card{background:#111827;padding:12px;margin-bottom:10px;border-radius:10px}
+
+input,textarea,select{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none}
+
+button{padding:10px;margin:5px;border-radius:6px;border:none;cursor:pointer}
+.btn{background:#3b82f6;color:white}
+.btn2{background:#22c55e}
+.btn3{background:#ef4444}
+
+.small{font-size:12px;color:#9ca3af}
+.hypo{background:#0b1224;padding:10px;margin-top:10px;border-radius:10px;border:1px solid #1f2937}
+.sol{margin-top:6px;color:#cbd5e1;font-size:12px}
+
+.module-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badge{padding:3px 8px;border-radius:6px;font-size:11px}
+.high{background:#ef4444}
+.med{background:#f59e0b}
+.low{background:#22c55e}
+
+hr{border:1px solid #1f2937}
+
+</style>
+</head>
+
+<body>
+
+<header>🌾 AgriDiagnóstico IA PRO - Arquitectura SaaS Estable</header>
+
+<div class="container">
+
+<!-- INPUT PANEL -->
+<div class="panel">
+
+<div class="card">
+<h3>Explotación</h3>
+<input id="farm" placeholder="Nombre de la explotación">
+<textarea id="symptoms" placeholder="Describe síntomas, clima, riego, suelo, producción..."></textarea>
+</div>
+
+<div class="card">
+<h3>Módulos (multi-selección estable)</h3>
+<div class="module-grid">
+<label><input type="checkbox" value="soil"> Suelo</label>
+<label><input type="checkbox" value="water"> Riego</label>
+<label><input type="checkbox" value="fert"> Fertilización</label>
+<label><input type="checkbox" value="prod"> Producción</label>
+<label><input type="checkbox" value="pest"> Plagas</label>
+<label><input type="checkbox" value="disease"> Enfermedades</label>
+<label><input type="checkbox" value="climate"> Clima</label>
+<label><input type="checkbox" value="irrigsys"> Sistema riego</label>
+</div>
+</div>
+
+<div class="card">
+<button class="btn" onclick="run()">Generar diagnóstico PRO</button>
+<button class="btn2" onclick="save()">Guardar caso</button>
+<button class="btn3" onclick="reset()">Reset sistema</button>
+</div>
+
+</div>
+
+<!-- OUTPUT -->
+<div class="panel">
+
+<div class="card">
+<h3>Resumen ejecutivo</h3>
+<div id="summary">Sin diagnóstico</div>
+</div>
+
+<div class="card">
+<h3>Motor de hipótesis unificado</h3>
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h3>Historial persistente</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* =========================
+   CORE ENGINE (NO BREAKING)
+========================= */
+
+let db = JSON.parse(localStorage.getItem("agri_pro") || "[]");
+
+/* MODULE ENGINE LIBRARY (EXTENSIBLE SAFE STRUCTURE) */
+const ENGINE = {
+
+soil:(t)=>{
+let r=[];
+if(t.includes("compacto")||t.includes("duro")){
+r.push({
+h:"Compactación estructural del suelo",
+e:"Limitación de porosidad, baja infiltración, raíces superficiales",
+s:"Subsolado + aporte masivo de materia orgánica + reducción de tráfico maquinaria",
+p:90
+});
+}
+if(t.includes("amarillo")||t.includes("pobre")){
+r.push({
+h:"Degradación de fertilidad del suelo",
+e:"Clorosis general, baja actividad microbiana, déficit NPK",
+s:"Plan de fertilización basado en análisis + enmienda orgánica progresiva",
+p:85
+});
+}
+return r;
+},
+
+water:(t)=>{
+let r=[];
+if(t.includes("seco")||t.includes("marchitez")){
+r.push({
+h:"Déficit hídrico crítico",
+e:"Estrés hídrico, cierre estomático, caída fotosíntesis",
+s:"Reprogramación de riego según ET0 + sensores humedad suelo",
+p:92
+});
+}
+if(t.includes("encharcado")||t.includes("exceso")){
+r.push({
+h:"Sobreriego y asfixia radicular",
+e:"Condiciones anaeróbicas, hongos radiculares",
+s:"Rediseño drenaje + reducción de frecuencia de riego",
+p:93
+});
+}
+return r;
+},
+
+fert:(t)=>{
+let r=[];
+if(t.includes("amarillo")){
+r.push({
+h:"Deficiencia de nitrógeno o bloqueo nutricional",
+e:"Clorosis en hojas viejas, baja síntesis clorofila",
+s:"Fertilización fraccionada + corrección pH + análisis CE",
+p:88
+});
+}
+return r;
+},
+
+prod:(t)=>{
+let r=[];
+if(t.includes("bajo rendimiento")){
+r.push({
+h:"Caída de producción multifactorial",
+e:"Interacción riego-nutrición-clima",
+s:"Auditoría agronómica integral + ajuste manejo global",
+p:80
+});
+}
+return r;
+},
+
+pest:(t)=>{
+let r=[];
+if(t.includes("insectos")||t.includes("pulgón")){
+r.push({
+h:"Presión de plagas",
+e:"Daño foliar, vectores de virus",
+s:"Control biológico + monitoreo + insecticida selectivo",
+p:89
+});
+}
+return r;
+},
+
+disease:(t)=>{
+let r=[];
+if(t.includes("manchas")||t.includes("hongos")){
+r.push({
+h:"Enfermedad fúngica activa",
+e:"Necrosis, manchas foliares, humedad elevada",
+s:"Fungicida sistémico + ventilación + reducción humedad",
+p:90
+});
+}
+return r;
+},
+
+climate:(t)=>{
+let r=[];
+if(t.includes("calor")){
+r.push({
+h:"Estrés térmico",
+e:"Reducción fotosíntesis y transpiración excesiva",
+s:"Sombreo + ajuste riego + mulch",
+p:82
+});
+}
+return r;
+},
+
+irrigsys:(t)=>{
+let r=[];
+if(t.includes("desuniforme")||t.includes("riego irregular")){
+r.push({
+h:"Fallo en uniformidad del sistema de riego",
+e:"Distribución irregular de agua en parcela",
+s:"Calibración emisores + auditoría hidráulica",
+p:87
+});
+}
+return r;
+}
+};
+
+/* =========================
+   MULTI MODULE RUNNER
+========================= */
+
+function run(){
+
+let text=document.getElementById("symptoms").value.toLowerCase();
+let selected=[...document.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
+
+if(selected.length===0){
+alert("Selecciona al menos un módulo");
+return;
+}
+
+let all=[];
+
+/* stable aggregation (NO OVERWRITE PROBLEM) */
+selected.forEach(m=>{
+if(ENGINE[m]){
+all = all.concat(ENGINE[m](text));
+}
+});
+
+/* fusion logic */
+let avg=Math.round(all.reduce((a,b)=>a+b.p,0)/all.length);
+
+document.getElementById("summary").innerHTML=
+`Diagnóstico PRO activo | Módulos: ${selected.join(", ")} | Riesgo global: ${avg}%`;
+
+/* render hypotheses */
+let html="";
+all.forEach(r=>{
+html+=`
+<div class="hypo">
+<b>${r.h}</b>
+<div class="small">Evidencia: ${r.e}</div>
+<div class="sol">💡 Solución: ${r.s}</div>
+<div class="small">Probabilidad: ${r.p}%</div>
+</div>`;
+});
+
+document.getElementById("results").innerHTML=html;
+
+/* persist stable architecture */
+db.unshift({
+farm:document.getElementById("farm").value,
+text,
+modules:selected,
+results:all,
+risk:avg
+});
+
+localStorage.setItem("agri_pro",JSON.stringify(db));
+
+render();
+}
+
+/* =========================
+   STORAGE LAYER
+========================= */
+
+function save(){
+localStorage.setItem("agri_pro",JSON.stringify(db));
+alert("Guardado en arquitectura estable");
+}
+
+function reset(){
+db=[];
+localStorage.removeItem("agri_pro");
+render();
+}
+
+function render(){
+let h=document.getElementById("history");
+h.innerHTML="";
+db.forEach(c=>{
+let div=document.createElement("div");
+div.className="card";
+div.innerHTML=`
+<b>${c.farm||"Sin nombre"}</b><br>
+Módulos: ${c.modules.join(", ")}<br>
+Riesgo: ${c.risk}%
+`;
+h.appendChild(div);
+});
+}
+
+render();
+
+</script>
+
+</body>
+</html>
